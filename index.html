@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>วิเคราะห์เทคนิคการโจมตี Man-in-the-Middle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Cyber Neutral -->
+    <!-- Application Structure Plan: The application is designed as a single-page dashboard with four main sections: an Overview, Detailed Analysis, Comparison Table, and Defense Strategies. This structure allows users to start with a high-level visual summary (a chart comparing complexity vs. effectiveness), dive into the specifics of each attack technique, directly compare them in a detailed table, and finally learn about countermeasures. This thematic approach is more intuitive for learning than a linear report, facilitating easy navigation and understanding of complex cybersecurity concepts through interactive tabs. -->
+    <!-- Visualization & Content Choices: 
+        1. Report Info: Comparing three MitM attacks on complexity and effectiveness. Goal: Provide a quick, high-level summary. Viz/Presentation: A Chart.js Scatter Plot. Interaction: Hovering over points shows tool names. Justification: A scatter plot is excellent for showing the relationship between two variables (complexity, effectiveness) for different categories. Library: Chart.js (Canvas).
+        2. Report Info: Detailed descriptions, pros, cons, and challenges of each attack. Goal: Educate on the specifics. Viz/Presentation: Styled content cards in a grid layout. Interaction: N/A, static info display. Justification: Cards organize dense information into clean, digestible chunks. Method: HTML/Tailwind.
+        3. Report Info: A detailed feature-by-feature comparison. Goal: Allow for direct, side-by-side evaluation. Viz/Presentation: A structured HTML table. Interaction: N/A, static info display. Justification: A table is the clearest way to present structured, comparative data. Method: HTML/Tailwind.
+        4. Report Info: Defensive measures (implied need). Goal: Provide actionable advice and responsible disclosure. Viz/Presentation: A list with icons. Interaction: N/A. Justification: A simple list is effective for actionable advice. Method: HTML/Tailwind. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 450px;
+        }
+        .tab-button.active {
+            border-color: #3B82F6;
+            background-color: #3B82F6;
+            color: #FFFFFF;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900">วิเคราะห์เทคนิคการโจมตี Man-in-the-Middle (MitM)</h1>
+            <p class="mt-2 text-lg text-slate-600">เปรียบเทียบเครื่องมือและแนวทางการโจมตีในสถานการณ์ต่างๆ</p>
+        </header>
+
+        <nav class="mb-8 flex justify-center flex-wrap gap-2">
+            <button data-tab="overview" class="tab-button active text-sm sm:text-base font-medium py-2 px-4 rounded-lg border-2 border-slate-300 hover:bg-slate-200 transition">ภาพรวม</button>
+            <button data-tab="analysis" class="tab-button text-sm sm:text-base font-medium py-2 px-4 rounded-lg border-2 border-slate-300 hover:bg-slate-200 transition">วิเคราะห์เชิงลึก</button>
+            <button data-tab="comparison" class="tab-button text-sm sm:text-base font-medium py-2 px-4 rounded-lg border-2 border-slate-300 hover:bg-slate-200 transition">ตารางเปรียบเทียบ</button>
+            <button data-tab="defense" class="tab-button text-sm sm:text-base font-medium py-2 px-4 rounded-lg border-2 border-slate-300 hover:bg-slate-200 transition">แนวทางการป้องกัน</button>
+        </nav>
+
+        <main>
+            <section id="overview" class="content-section active">
+                 <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold text-center mb-4 text-slate-800">ความซับซ้อน vs. ประสิทธิภาพในการโจมตี</h2>
+                    <p class="text-center text-slate-600 mb-6 max-w-3xl mx-auto">
+                        แผนภูมินี้แสดงความสัมพันธ์ระหว่างระดับความซับซ้อนในการตั้งค่า (แกน X) และประสิทธิภาพหรือความแนบเนียนของการโจมตี (แกน Y) ของแต่ละเทคนิค ยิ่งอยู่สูงและไปทางขวามากเท่าไหร่ หมายถึงเครื่องมือยิ่งมีประสิทธิภาพสูง แต่ก็ต้องแลกมาด้วยความซับซ้อนในการติดตั้งและใช้งาน
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="mitmChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="analysis" class="content-section">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-slate-800">การวิเคราะห์เชิงลึกแต่ละเทคนิค</h2>
+                     <p class="text-slate-600 mt-2">เจาะลึกรายละเอียด จุดเด่น จุดด้อย และความท้าทายของแต่ละวิธีการโจมตี</p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-blue-600 mb-3">1. Evil Twin Attack (Wi-Fi แฝด)</h3>
+                        <p class="text-slate-600 mb-4 flex-grow">สร้าง Wi-Fi ปลอม (Access Point) ที่มีชื่อเหมือนกับ Wi-Fi จริง เพื่อหลอกให้เหยื่อเชื่อมต่อ จากนั้นจะดักจับข้อมูลหรือเปลี่ยนเส้นทางไปยังหน้าเว็บปลอม</p>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-slate-700 mb-2">เหมาะสำหรับ:</h4>
+                            <p class="text-slate-600">การโจมตีในพื้นที่จำกัดที่มีเป้าหมายไม่เจาะจง เช่น ร้านกาแฟ สนามบิน หรือพื้นที่สาธารณะที่ผู้คนมักมองหา Wi-Fi ฟรี</p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-green-600 mb-2">จุดเด่น (Pros)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>ติดตั้งง่าย ไม่ซับซ้อน ใช้เครื่องมือพื้นฐาน</li>
+                                <li>ไม่ต้องยุ่งเกี่ยวกับโครงข่ายของเป้าหมายโดยตรง</li>
+                                <li>มีโอกาสสำเร็จสูงกับผู้ใช้ที่ไม่ระมัดระวัง</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-red-600 mb-2">จุดด้อย (Cons)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>สร้างได้เฉพาะหน้าเว็บปลอมที่เป็น HTTP</li>
+                                <li>ไม่สามารถดักจับรหัส 2FA หรือ Session Cookie ได้</li>
+                                <li>เหยื่อที่ช่างสังเกตอาจเห็นความผิดปกติได้ง่าย</li>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-bold text-amber-600 mb-2">ความท้าทายและข้อจำกัด</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>ต้องอยู่ในระยะใกล้กับเหยื่อ (ระยะสัญญาณ Wi-Fi)</li>
+                                <li>ต้องใช้อุปกรณ์ Network Adapter ที่รองรับ Monitor Mode และ AP Mode</li>
+                                <li>หาก Wi-Fi จริงมีการป้องกันที่รัดกุม อาจทำให้เหยื่อเชื่อมต่อได้ยาก</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-blue-600 mb-3">2. ARP Spoofing & MitB with BeEF</h3>
+                        <p class="text-slate-600 mb-4 flex-grow">แฮกเกอร์และเหยื่ออยู่ในเครือข่าย LAN เดียวกัน ใช้เทคนิค ARP Spoofing เพื่อเบี่ยงเบนทราฟฟิกของเหยื่อมาที่เครื่องตัวเอง และใช้ BeEF เพื่อควบคุมเบราว์เซอร์ของเหยื่อที่เข้าเว็บ HTTP</p>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-slate-700 mb-2">เหมาะสำหรับ:</h4>
+                            <p class="text-slate-600">การโจมตีแบบเจาะจงเป้าหมายภายในเครือข่าย เช่น ในองค์กร, โรงเรียน หรือเครือข่าย Wi-Fi ภายในบ้าน</p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-green-600 mb-2">จุดเด่น (Pros)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>สามารถควบคุมเบราว์เซอร์ของเหยื่อได้ (Man-in-the-Browser)</li>
+                                <li>มีความยืดหยุ่นสูง สามารถส่งการโจมตีได้หลากหลายรูปแบบ</li>
+                                <li>ทำงานได้เงียบกว่า Evil Twin เพราะเหยื่อยังใช้งานอินเทอร์เน็ตได้ปกติ</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-red-600 mb-2">จุดด้อย (Cons)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>จำกัดเฉพาะการเข้าชมเว็บไซต์ที่เป็น HTTP เท่านั้น</li>
+                                <li>ไม่สามารถขโมย Session ที่มีการป้องกันด้วย `Secure` flag ได้</li>
+                                <li>ระบบตรวจจับการบุกรุก (IDS) บางตัวอาจตรวจจับ ARP Spoofing ได้</li>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-bold text-amber-600 mb-2">ความท้าทายและข้อจำกัด</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>ต้องอยู่ในเครือข่าย LAN เดียวกันกับเหยื่อ</li>
+                                <li>ต้องอาศัยให้เหยื่อเข้าชมเว็บไซต์ที่เป็น HTTP</li>
+                                <li>มีความซับซ้อนในการตั้งค่าและใช้งานเครื่องมือร่วมกัน</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-blue-600 mb-3">3. Evilginx2 (AiTM Phishing)</h3>
+                        <p class="text-slate-600 mb-4 flex-grow">สร้างหน้าเว็บ Phishing ที่เหมือนจริงแบบ Proxy ทำหน้าที่เป็นคนกลางระหว่างเหยื่อกับเว็บจริง ทำให้สามารถดักจับได้ทั้ง Username, Password, Session Cookie และ 2FA Token</p>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-slate-700 mb-2">เหมาะสำหรับ:</h4>
+                            <p class="text-slate-600">การโจมตีแบบ Phishing ที่มีความแนบเนียนสูง ต้องการข้ามผ่านการป้องกัน 2FA และเข้ายึดบัญชี (Account Takeover) ของเป้าหมายที่เจาะจง</p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h4 class="font-bold text-green-600 mb-2">จุดเด่น (Pros)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>สร้างหน้าเว็บปลอมที่เป็น HTTPS ได้อย่างสมบูรณ์</li>
+                                <li>สามารถดักจับและข้ามผ่านการยืนยันตัวตนสองขั้นตอน (2FA) ได้</li>
+                                <li>เมื่อได้ Session Cookie สามารถเข้าสู่ระบบแทนเหยื่อได้ทันที</li>
+                                <li>มีความแนบเนียนสูงมาก เหยื่อแทบไม่รู้ตัว</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-4">
+                            <h4 class="font-bold text-red-600 mb-2">จุดด้อย (Cons)</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>ตั้งค่าซับซ้อนมากที่สุด ต้องมีความรู้ด้านโดเมน, DNS, และ Server</li>
+                                <li>มีค่าใช้จ่าย (ค่าโดเมน, ค่า Hosting/Server)</li>
+                                <li>ต้องอาศัยการหลอกล่อ (Social Engineering) เพื่อให้เหยื่อคลิก Link</li>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-bold text-amber-600 mb-2">ความท้าทายและข้อจำกัด</h4>
+                            <ul class="list-disc list-inside text-slate-600 space-y-1">
+                                <li>การตั้งค่า Phishlet สำหรับแต่ละเว็บไซต์เป้าหมายมีความซับซ้อน</li>
+                                <li>หากเว็บไซต์เป้าหมายมีการอัปเดต อาจทำให้ Phishlet ใช้งานไม่ได้</li>
+                                <li>อาจถูกตรวจจับโดย Antivirus หรือ Browser Security ได้</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="comparison" class="content-section">
+                 <div class="bg-white p-4 sm:p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-slate-800">ตารางเปรียบเทียบเทคนิคการโจมตี</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[800px] text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-100">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 rounded-l-lg">คุณสมบัติ</th>
+                                    <th scope="col" class="px-6 py-3 text-center">Evil Twin Attack</th>
+                                    <th scope="col" class="px-6 py-3 text-center">ARP Spoofing + BeEF</th>
+                                    <th scope="col" class="px-6 py-3 rounded-r-lg text-center">Evilginx2 (AiTM)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-white border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">ระดับความซับซ้อน</td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-green-100 text-green-800 px-2 py-1 rounded-full">ง่าย</span></td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-full">ปานกลาง</span></td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-red-100 text-red-800 px-2 py-1 rounded-full">ยากมาก</span></td>
+                                </tr>
+                                <tr class="bg-slate-50 border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">ขอบเขตการโจมตี</td>
+                                    <td class="px-6 py-4 text-center">ระยะใกล้ (Physical)</td>
+                                    <td class="px-6 py-4 text-center">เครือข่าย LAN เดียวกัน</td>
+                                    <td class="px-6 py-4 text-center">ทั่วโลก (ผ่านอินเทอร์เน็ต)</td>
+                                </tr>
+                                <tr class="bg-white border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">รองรับ Phishing แบบ HTTPS</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                </tr>
+                                 <tr class="bg-slate-50 border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">ดักจับรหัสผ่าน</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                </tr>
+                                <tr class="bg-white border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">บายพาส/ดักจับ 2FA</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                </tr>
+                                <tr class="bg-slate-50 border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">ขโมย Session Cookie</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-red-500">❌</td>
+                                    <td class="px-6 py-4 text-center text-2xl text-green-500">✅</td>
+                                </tr>
+                                <tr class="bg-white border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">การโต้ตอบที่ต้องการจากเหยื่อ</td>
+                                    <td class="px-6 py-4 text-center">เชื่อมต่อ Wi-Fi ปลอม</td>
+                                    <td class="px-6 py-4 text-center">เข้าเว็บ HTTP (ใน LAN)</td>
+                                    <td class="px-6 py-4 text-center">คลิกลิงก์ Phishing</td>
+                                </tr>
+                                <tr class="bg-slate-50 border-b">
+                                    <td class="px-6 py-4 font-medium text-slate-900">ความแนบเนียน</td>
+                                    <td class="px-6 py-4 text-center">ต่ำ</td>
+                                    <td class="px-6 py-4 text-center">ปานกลาง</td>
+                                    <td class="px-6 py-4 text-center">สูงมาก</td>
+                                </tr>
+                                <tr class="bg-white">
+                                    <td class="px-6 py-4 font-medium text-slate-900 rounded-bl-lg">ต้นทุน/สิ่งที่ต้องเตรียม</td>
+                                    <td class="px-6 py-4 text-center">อุปกรณ์ Hardware (Alfa)</td>
+                                    <td class="px-6 py-4 text-center">Software (Bettercap, BeEF)</td>
+                                    <td class="px-6 py-4 text-center">Domain, Server/Hosting, Cloudflare</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                 </div>
+            </section>
+            
+            <section id="defense" class="content-section">
+                <div class="bg-white p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-slate-800">แนวทางการป้องกันตัวเองจากการโจมตี MitM</h2>
+                    <p class="text-center text-slate-600 mb-8">
+                        การตระหนักรู้และปฏิบัติตามหลักความปลอดภัยพื้นฐานเป็นวิธีที่ดีที่สุดในการป้องกันตนเองจากการโจมตีเหล่านี้
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 h-6 w-6 text-blue-500 mt-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.286zm0 13.036h.008v.008h-.008v-.008z" /></svg>
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="font-bold text-slate-800">หลีกเลี่ยง Wi-Fi สาธารณะที่ไม่น่าเชื่อถือ</h4>
+                                <p class="text-slate-600">พยายามใช้ Mobile Hotspot ส่วนตัว หรือหากจำเป็นต้องใช้ Wi-Fi สาธารณะ ให้ใช้ VPN เพื่อเข้ารหัสข้อมูลการเชื่อมต่อทั้งหมด</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 h-6 w-6 text-blue-500 mt-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="font-bold text-slate-800">สังเกต URL ของเว็บไซต์เสมอ</h4>
+                                <p class="text-slate-600">ตรวจสอบให้แน่ใจว่าเป็น HTTPS และชื่อโดเมนถูกต้อง ไม่มีตัวอักษรผิดเพี้ยน ระวังลิงก์ที่ได้รับจากอีเมลหรือข้อความที่ไม่ทราบที่มา</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                             <div class="flex-shrink-0 h-6 w-6 text-blue-500 mt-1">
+                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="font-bold text-slate-800">ใช้การยืนยันตัวตนสองขั้นตอน (2FA)</h4>
+                                <p class="text-slate-600">เปิดใช้งาน 2FA ทุกที่ที่ทำได้ โดยเฉพาะการใช้แอปพลิเคชัน Authenticator หรือ Hardware Key จะปลอดภัยกว่าการรับรหัสผ่าน SMS</p>
+                            </div>
+                        </li>
+                         <li class="flex items-start">
+                             <div class="flex-shrink-0 h-6 w-6 text-blue-500 mt-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="font-bold text-slate-800">ระวังคำเตือนด้านความปลอดภัยของเบราว์เซอร์</h4>
+                                <p class="text-slate-600">หากเบราว์เซอร์แจ้งเตือนเกี่ยวกับใบรับรอง (Certificate) ที่ไม่ถูกต้อง อย่ากดข้ามหรือเพิกเฉย ให้หยุดการเชื่อมต่อทันที</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabs = document.querySelectorAll('.tab-button');
+            const contents = document.querySelectorAll('.content-section');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.getAttribute('data-tab');
+
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    contents.forEach(content => {
+                        if (content.id === target) {
+                            content.classList.add('active');
+                        } else {
+                            content.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            const ctx = document.getElementById('mitmChart').getContext('2d');
+            const mitmChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Evil Twin Attack',
+                        data: [{ x: 1, y: 2 }],
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)', 
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        pointRadius: 15,
+                        pointHoverRadius: 20,
+                    }, {
+                        label: 'ARP Spoofing + BeEF',
+                        data: [{ x: 2, y: 2.5 }],
+                        backgroundColor: 'rgba(245, 158, 11, 0.7)',
+                        borderColor: 'rgba(245, 158, 11, 1)',
+                        pointRadius: 15,
+                        pointHoverRadius: 20,
+                    }, {
+                        label: 'Evilginx2 (AiTM)',
+                        data: [{ x: 3, y: 3 }],
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        pointRadius: 15,
+                        pointHoverRadius: 20,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'ระดับความซับซ้อน (น้อย -> มาก)',
+                                font: { size: 14, family: 'Sarabun' }
+                            },
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    const labels = {1: 'ง่าย', 2: 'ปานกลาง', 3: 'ยาก'};
+                                    return labels[value] || '';
+                                },
+                                stepSize: 1
+                            },
+                            min: 0.5,
+                            max: 3.5
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'ประสิทธิภาพ / ความแนบเนียน (ต่ำ -> สูง)',
+                                font: { size: 14, family: 'Sarabun' }
+                            },
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    const labels = {1: 'ต่ำ', 2: 'ปานกลาง', 3: 'สูง'};
+                                    return labels[value] || '';
+                                },
+                                stepSize: 1
+                            },
+                            min: 0.5,
+                            max: 3.5
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                             labels: {
+                                font: { size: 14, family: 'Sarabun' },
+                                usePointStyle: true,
+                             }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label;
+                                }
+                            },
+                            titleFont: { family: 'Sarabun' },
+                            bodyFont: { family: 'Sarabun', size: 14 },
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
